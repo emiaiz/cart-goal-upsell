@@ -2,11 +2,12 @@ import { useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate, PRO_PLAN } from "../shopify.server";
 
+const APP_HANDLE = "cart-goal-upsell";
 const APP_EMBED_HANDLE = "fsu-embed";
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 export const loader = async ({ request }) => {
-  const { billing, session } = await authenticate.admin(request);
+  const { billing, session, redirect } = await authenticate.admin(request);
 
   // eslint-disable-next-line no-undef
   const isTest = process.env.NODE_ENV !== "production" || process.env.SHOPIFY_BILLING_TEST === "true";
@@ -15,47 +16,22 @@ export const loader = async ({ request }) => {
   // eslint-disable-next-line no-undef
   const apiKey = process.env.SHOPIFY_API_KEY || "";
 
-  const returnUrl = apiKey
-    ? `https://admin.shopify.com/store/${shopHandle}/apps/${encodeURIComponent(apiKey)}`
-    : undefined;
+  const pricingPlansUrl = `https://admin.shopify.com/store/${shopHandle}/charges/${APP_HANDLE}/pricing_plans`;
 
   const themeEditorUrl = apiKey
     ? `https://admin.shopify.com/store/${shopHandle}/themes/current/editor?context=apps&activateAppId=${encodeURIComponent(apiKey)}/${APP_EMBED_HANDLE}`
     : `https://admin.shopify.com/store/${shopHandle}/themes/current/editor?context=apps`;
 
-  let billingCheck = null;
-  let billingError = null;
+  // Check active subscription (compatible with Shopify Managed App Pricing)
+  const billingCheck = await billing.check({ isTest });
 
-  try {
-    billingCheck = await billing.require({
-      plans: [PRO_PLAN],
-      isTest,
-      onFailure: async () =>
-        billing.request({
-          plan: PRO_PLAN,
-          isTest,
-          returnUrl,
-        }),
-    });
-  } catch (error) {
-    // Re-throw Shopify's OAuth / Billing redirect responses so App Bridge redirects properly
-    if (error instanceof Response) {
-      throw error;
-    }
-
-    const details = Array.isArray(error?.errorData)
-      ? error.errorData
-          .map((item) => item?.message || JSON.stringify(item))
-          .filter(Boolean)
-          .join(" ")
-      : error?.message || "No se pudo iniciar el cobro con Shopify Billing.";
-
-    billingError = details;
+  if (!billingCheck.hasActivePayment) {
+    return redirect(pricingPlansUrl, { target: "_top" });
   }
 
   const subscription =
-    billingCheck?.appSubscriptions?.find((sub) => sub.name === PRO_PLAN) ||
-    billingCheck?.appSubscriptions?.[0] ||
+    billingCheck.appSubscriptions.find((sub) => sub.name === PRO_PLAN) ||
+    billingCheck.appSubscriptions[0] ||
     null;
 
   let isTrial = false;
@@ -79,13 +55,9 @@ export const loader = async ({ request }) => {
     planName: subscription?.name || PRO_PLAN,
     isTrial,
     trialDaysRemaining,
-    statusLabel: billingError
-      ? "Pendiente de configuración"
-      : isTrial
-        ? "Prueba gratis"
-        : "Activo",
-    billingError,
+    statusLabel: isTrial ? "Prueba gratis" : "Activo",
     themeEditorUrl,
+    pricingPlansUrl,
   };
 };
 
@@ -95,38 +67,32 @@ export default function Index() {
     isTrial,
     trialDaysRemaining,
     statusLabel,
-    billingError,
     themeEditorUrl,
+    pricingPlansUrl,
   } = useLoaderData();
 
   return (
     <s-page heading="Free Shipping Bar & Upsell">
-      {billingError && (
-        <s-banner heading="Error de Shopify Billing API" tone="critical">
-          <s-paragraph>{billingError}</s-paragraph>
-        </s-banner>
-      )}
-
       <s-section heading="Estado de la suscripción">
         <s-stack direction="block" gap="base">
           <s-stack direction="inline" gap="small" alignItems="center">
             <s-heading>{planName}</s-heading>
-            <s-badge
-              tone={billingError ? "critical" : isTrial ? "info" : "success"}
-            >
-              {statusLabel}
-            </s-badge>
+            <s-badge tone={isTrial ? "info" : "success"}>{statusLabel}</s-badge>
           </s-stack>
 
           <s-paragraph>
-            {billingError
-              ? "Revisa en Shopify Partners / Dev Dashboard que la app tenga distribución Pública (App Store) y precios vía Billing API."
-              : isTrial
-                ? `Estás en tu período de prueba gratis (${trialDaysRemaining} ${
-                    trialDaysRemaining === 1 ? "día restante" : "días restantes"
-                  }). Después se cobrarán $4.99 USD cada 30 días.`
-                : "Tu suscripción mensual de $4.99 USD cada 30 días está activa."}
+            {isTrial
+              ? `Estás en tu período de prueba gratis (${trialDaysRemaining} ${
+                  trialDaysRemaining === 1 ? "día restante" : "días restantes"
+                }). Después se cobrarán $4.99 USD cada 30 días.`
+              : "Tu suscripción mensual de $4.99 USD cada 30 días está activa."}
           </s-paragraph>
+
+          <s-stack direction="inline" gap="base">
+            <s-button href={pricingPlansUrl} target="_top">
+              Gestionar plan
+            </s-button>
+          </s-stack>
         </s-stack>
       </s-section>
 
