@@ -100,7 +100,7 @@ Se creó la ruta pública sin autenticación en `app/routes/privacy.jsx`.
 Cuando despliegues tu backend en producción (Render, Fly.io, Railway, etc.), pega esta URL en el campo **Privacy policy URL** del Listing:
 
 ```text
-https://TU-DOMINIO-DE-PRODUCCION.com/privacy
+https://cart-goal-upsell.onrender.com/privacy
 ```
 
 > **Importante**: Reemplaza `support@your-domain.com` en `app/routes/privacy.jsx` por tu correo real de soporte antes de desplegar.

@@ -2,7 +2,7 @@
 
 client_id = "866389fdc1a40dda1e58b7ffe8e1979b"
 name = "cart-goal-upsell"
-application_url = "https://example.com"
+application_url = "https://cart-goal-upsell.onrender.com"
 embedded = true
 
 [access_scopes]
@@ -30,7 +30,11 @@ api_version = "2027-01"
   compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [
+  "https://cart-goal-upsell.onrender.com/auth/callback",
+  "https://cart-goal-upsell.onrender.com/auth/shopify/callback",
+  "https://cart-goal-upsell.onrender.com/api/auth/callback"
+]
 
 [build]
 include_config_on_deploy = true
