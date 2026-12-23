@@ -1,0 +1,293 @@
+{%- liquid
+  assign threshold_amount = block.settings.free_shipping_threshold | default: 50 | times: 1.0
+  assign threshold_cents = threshold_amount | times: 100 | round | at_least: 0
+  assign cart_total_cents = cart.total_price | default: 0
+  assign remaining_cents = threshold_cents | minus: cart_total_cents | at_least: 0
+
+  if threshold_cents > 0
+    assign progress_percent = cart_total_cents | times: 100.0 | divided_by: threshold_cents | round | at_least: 0 | at_most: 100
+  else
+    assign progress_percent = 100
+  endif
+
+  assign goal_reached = false
+  if remaining_cents == 0
+    assign goal_reached = true
+  endif
+
+  assign remaining_formatted = remaining_cents | money
+  assign progress_msg_template = block.settings.progress_message | default: 'Te faltan {amount} para envío gratis'
+  assign success_msg_template = block.settings.success_message | default: '¡Felicidades! Tienes envío gratis'
+
+  if goal_reached
+    assign initial_message = success_msg_template
+  else
+    assign initial_message = progress_msg_template | replace: '{amount}', remaining_formatted | replace: '{ amount }', remaining_formatted
+  endif
+
+  assign cart_product_ids = ','
+  for item in cart.items
+    assign cart_product_ids = cart_product_ids | append: item.product_id | append: ','
+  endfor
+
+  assign upsell_products = block.settings.upsell_products
+  assign total_upsell_count = 0
+  assign visible_upsell_count = 0
+  for check_product in upsell_products limit: 2
+    assign total_upsell_count = total_upsell_count | plus: 1
+    assign check_token = ',' | append: check_product.id | append: ','
+    assign check_in_cart = false
+    if cart_product_ids contains check_token
+      assign check_in_cart = true
+    endif
+    if check_product.available and check_product.first_available_variant != blank and check_in_cart == false
+      assign visible_upsell_count = visible_upsell_count | plus: 1
+    endif
+  endfor
+-%}
+
+<template
+  id="fsu-widget-template"
+  data-fsu-embed-template
+  {% if block.settings.custom_selector != blank %}
+    data-fsu-custom-selector="{{ block.settings.custom_selector | strip | escape }}"
+  {% endif %}
+>
+  <div
+    class="fsu-container fsu-widget{% if goal_reached %} fsu-container--goal-reached{% endif %}"
+    data-fsu-root
+    data-fsu-mode="embed"
+    data-fsu-threshold="{{ threshold_cents }}"
+    data-fsu-cart-total="{{ cart_total_cents }}"
+    data-fsu-currency="{{ cart.currency.iso_code | default: shop.currency | escape }}"
+    data-fsu-money-format="{{ shop.money_format | escape }}"
+    data-fsu-locale="{{ request.locale.iso_code | escape }}"
+    data-fsu-progress-message="{{ progress_msg_template | escape }}"
+    data-fsu-success-message="{{ success_msg_template | escape }}"
+    data-fsu-cart-url="{{ routes.cart_url }}"
+    data-fsu-cart-add-url="{{ routes.cart_add_url }}"
+    style="
+      --fsu-bar-bg: {{ block.settings.bar_bg_color | default: '#e5e7eb' }};
+      --fsu-bar-fill: {{ block.settings.bar_fill_color | default: '#10b981' }};
+      --fsu-text-color: {{ block.settings.text_color | default: '#111827' }};
+      --fsu-btn-bg: {{ block.settings.button_bg_color | default: '#111827' }};
+      --fsu-btn-text: {{ block.settings.button_text_color | default: '#ffffff' }};
+    "
+  >
+    <div class="fsu-shipping">
+      <p class="fsu-shipping-message" data-fsu-message aria-live="polite">
+        {{ initial_message }}
+      </p>
+      <div
+        class="fsu-progress-track"
+        role="progressbar"
+        aria-label="{{ initial_message | escape }}"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="{{ progress_percent }}"
+        data-fsu-progress-track
+      >
+        <div
+          class="fsu-progress-fill"
+          data-fsu-progress-fill
+          style="width: {{ progress_percent }}%;"
+        ></div>
+      </div>
+    </div>
+
+    {%- if total_upsell_count > 0 -%}
+      <div
+        class="fsu-upsell{% if goal_reached or visible_upsell_count == 0 %} fsu-is-hidden{% endif %}"
+        data-fsu-upsell-section
+      >
+        {%- if block.settings.upsell_heading != blank -%}
+          <p class="fsu-upsell-heading">{{ block.settings.upsell_heading | escape }}</p>
+        {%- endif -%}
+
+        <div class="fsu-upsell-list" data-fsu-upsell-list>
+          {%- for upsell_product in upsell_products limit: 2 -%}
+            {%- liquid
+              assign upsell_variant = upsell_product.first_available_variant
+              assign is_available = false
+              if upsell_product.available and upsell_variant != blank
+                assign is_available = true
+              endif
+
+              assign product_id_token = ',' | append: upsell_product.id | append: ','
+              assign is_in_cart = false
+              if cart_product_ids contains product_id_token
+                assign is_in_cart = true
+              endif
+
+              assign should_hide = false
+              if is_in_cart or is_available == false
+                assign should_hide = true
+              endif
+
+              assign upsell_image = upsell_variant.featured_image | default: upsell_product.featured_image
+              assign display_price = upsell_variant.price | default: upsell_product.price
+              assign compare_price = upsell_variant.compare_at_price | default: upsell_product.compare_at_price
+            -%}
+
+            <article
+              class="fsu-upsell-item{% if is_in_cart %} fsu-upsell-item--in-cart{% endif %}{% unless is_available %} fsu-upsell-item--sold-out{% endunless %}{% if should_hide %} fsu-is-hidden{% endif %}"
+              data-fsu-upsell-item
+              data-fsu-product-id="{{ upsell_product.id }}"
+              data-fsu-variant-id="{{ upsell_variant.id | default: '' }}"
+              data-fsu-in-cart="{{ is_in_cart }}"
+              data-fsu-available="{{ is_available }}"
+              {% if should_hide %}aria-hidden="true"{% endif %}
+            >
+              <a
+                href="{{ upsell_product.url }}"
+                class="fsu-upsell-media"
+                tabindex="-1"
+                aria-label="{{ upsell_product.title | escape }}"
+              >
+                {%- if upsell_image != blank -%}
+                  <img
+                    src="{{ upsell_image | image_url: width: 120 }}"
+                    alt="{{ upsell_image.alt | default: upsell_product.title | escape }}"
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    class="fsu-upsell-img"
+                  >
+                {%- else -%}
+                  <div class="fsu-upsell-img-placeholder" aria-hidden="true"></div>
+                {%- endif -%}
+              </a>
+
+              <div class="fsu-upsell-info">
+                <a href="{{ upsell_product.url }}" class="fsu-upsell-title">
+                  {{ upsell_product.title | escape }}
+                </a>
+                <div class="fsu-upsell-pricing">
+                  <span class="fsu-upsell-price">{{ display_price | money }}</span>
+                  {%- if compare_price > display_price -%}
+                    <s class="fsu-upsell-compare-price">{{ compare_price | money }}</s>
+                  {%- endif -%}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="fsu-upsell-btn fsu-add-btn"
+                data-fsu-add-btn
+                data-variant-id="{{ upsell_variant.id | default: '' }}"
+                aria-label="{{ block.settings.add_button_text | default: 'Agregar' | escape }} {{ upsell_product.title | escape }}"
+                {% unless is_available %}disabled{% endunless %}
+              >
+                <span class="fsu-upsell-btn-text">
+                  {{ block.settings.add_button_text | default: 'Agregar' | escape }}
+                </span>
+              </button>
+            </article>
+          {%- endfor -%}
+        </div>
+      </div>
+    {%- endif -%}
+  </div>
+</template>
+
+{% schema %}
+{
+  "name": "Free Shipping Embed",
+  "target": "body",
+  "stylesheet": "fsu-style.css",
+  "javascript": "fsu-script.js",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Meta de envío gratis"
+    },
+    {
+      "type": "number",
+      "id": "free_shipping_threshold",
+      "label": "Meta de envío gratis",
+      "default": 50,
+      "info": "Monto en la moneda de la tienda (ej. 50 equivale a 50.00)."
+    },
+    {
+      "type": "text",
+      "id": "progress_message",
+      "label": "Mensaje de progreso",
+      "default": "Te faltan {amount} para envío gratis",
+      "info": "Usa {amount} como marcador donde aparecerá el monto restante."
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Mensaje de meta lograda",
+      "default": "¡Felicidades! Tienes envío gratis"
+    },
+    {
+      "type": "header",
+      "content": "Productos de Upsell (1 clic)"
+    },
+    {
+      "type": "text",
+      "id": "upsell_heading",
+      "label": "Título del bloque de upsell",
+      "default": "Completa tu pedido"
+    },
+    {
+      "type": "product_list",
+      "id": "upsell_products",
+      "label": "Productos de upsell (máx. 2)",
+      "limit": 2,
+      "info": "Selecciona hasta 2 productos para ofrecer en 1 clic."
+    },
+    {
+      "type": "text",
+      "id": "add_button_text",
+      "label": "Texto del botón agregar",
+      "default": "Agregar"
+    },
+    {
+      "type": "header",
+      "content": "Colores"
+    },
+    {
+      "type": "color",
+      "id": "bar_bg_color",
+      "label": "Color de fondo de la barra",
+      "default": "#e5e7eb"
+    },
+    {
+      "type": "color",
+      "id": "bar_fill_color",
+      "label": "Color de relleno de progreso",
+      "default": "#10b981"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Color de texto",
+      "default": "#111827"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Color del botón Agregar",
+      "default": "#111827"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Color de texto del botón",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Avanzado"
+    },
+    {
+      "type": "text",
+      "id": "custom_selector",
+      "label": "Selector CSS del carrito (opcional)",
+      "info": "Déjalo vacío para detección automática. Úsalo solo si tu tema emplea un contenedor personalizado (ej. .my-cart-drawer)."
+    }
+  ]
+}
+{% endschema %}

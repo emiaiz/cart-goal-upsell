@@ -1,0 +1,365 @@
+/* ==========================================================================
+   Free Shipping & 1-Click Upsell (FSU)
+   Scoped with .fsu- prefix to prevent style collisions with Shopify themes.
+   ========================================================================== */
+
+.fsu-container {
+  --fsu-radius-sm: 6px;
+  --fsu-radius-md: 10px;
+  --fsu-border-color: rgba(17, 24, 39, 0.08);
+  --fsu-surface-bg: rgba(17, 24, 39, 0.025);
+  --fsu-card-bg: #ffffff;
+
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 12px;
+  color: var(--fsu-text-color, #111827);
+  background-color: var(--fsu-surface-bg);
+  border: 1px solid var(--fsu-border-color);
+  border-radius: var(--fsu-radius-md);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  transition: opacity 0.2s ease;
+}
+
+.fsu-container *,
+.fsu-container *::before,
+.fsu-container *::after {
+  box-sizing: border-box;
+}
+
+.fsu-is-hidden {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Free Shipping Progress Bar
+   -------------------------------------------------------------------------- */
+
+.fsu-shipping {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fsu-shipping-message {
+  margin: 0;
+  padding: 0;
+  color: var(--fsu-text-color, #111827);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  letter-spacing: -0.01em;
+}
+
+.fsu-container--goal-reached .fsu-shipping-message {
+  font-weight: 600;
+}
+
+.fsu-progress-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  background-color: var(--fsu-bar-bg, #e5e7eb);
+  border-radius: 999px;
+}
+
+/* Explicit display: block prevents Dawn/OS2.0 `div:empty { display: none }` from hiding the bar */
+.fsu-progress-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  background-color: var(--fsu-bar-fill, #10b981);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+  will-change: width;
+}
+
+/* --------------------------------------------------------------------------
+   1-Click Upsell List
+   -------------------------------------------------------------------------- */
+
+.fsu-upsell {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fsu-border-color);
+}
+
+.fsu-upsell-heading {
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--fsu-text-color, #111827);
+  opacity: 0.72;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fsu-upsell-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fsu-upsell-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 8px;
+  background-color: var(--fsu-card-bg);
+  border: 1px solid var(--fsu-border-color);
+  border-radius: var(--fsu-radius-sm);
+  transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.fsu-upsell-item:hover {
+  border-color: rgba(17, 24, 39, 0.16);
+}
+
+.fsu-upsell-item--in-cart,
+.fsu-upsell-item--sold-out {
+  display: none;
+}
+
+/* Thumbnail (48x48px square) */
+.fsu-upsell-media {
+  display: block;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--fsu-radius-sm);
+  background-color: var(--fsu-bar-bg, #e5e7eb);
+  text-decoration: none;
+}
+
+.fsu-upsell-img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  max-width: 100%;
+  object-fit: cover;
+  object-position: center;
+  border: 0;
+}
+
+.fsu-upsell-img-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--fsu-bar-bg, #e5e7eb);
+}
+
+/* Product Info (single-line truncated title + price) */
+.fsu-upsell-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fsu-upsell-title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--fsu-text-color, #111827);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fsu-upsell-title:hover {
+  text-decoration: underline;
+}
+
+.fsu-upsell-pricing {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.fsu-upsell-price {
+  color: var(--fsu-text-color, #111827);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fsu-upsell-compare-price {
+  color: var(--fsu-text-color, #111827);
+  opacity: 0.5;
+  font-size: 11px;
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+/* 1-Click Add Button */
+.fsu-upsell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 68px;
+  min-height: 32px;
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--fsu-btn-text, #ffffff);
+  background-color: var(--fsu-btn-bg, #111827);
+  border: 1px solid transparent;
+  border-radius: var(--fsu-radius-sm);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+.fsu-upsell-btn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.fsu-upsell-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.fsu-upsell-btn:focus-visible {
+  outline: 2px solid var(--fsu-btn-bg, #111827);
+  outline-offset: 2px;
+}
+
+.fsu-upsell-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fsu-upsell-btn-text {
+  display: inline-block;
+  transition: opacity 0.15s ease;
+}
+
+/* --------------------------------------------------------------------------
+   Loading State (.fsu-loading)
+   -------------------------------------------------------------------------- */
+
+.fsu-container.fsu-loading,
+.fsu-upsell-item.fsu-loading {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.fsu-upsell-btn.fsu-loading {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.fsu-upsell-btn.fsu-loading .fsu-upsell-btn-text {
+  opacity: 0;
+}
+
+.fsu-upsell-btn.fsu-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  margin-left: -7px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: fsu-spin 0.6s linear infinite;
+}
+
+@keyframes fsu-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Adjustments (Compact Drawers & Small Mobile Screens)
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 480px) {
+  .fsu-container {
+    padding: 10px;
+  }
+
+  .fsu-shipping-message {
+    font-size: 12.5px;
+  }
+
+  .fsu-upsell-item {
+    gap: 8px;
+    padding: 7px;
+  }
+
+  .fsu-upsell-btn {
+    min-width: 62px;
+    min-height: 30px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 359px) {
+  .fsu-upsell-media,
+  .fsu-upsell-img {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .fsu-upsell-title {
+    font-size: 12px;
+  }
+
+  .fsu-upsell-price {
+    font-size: 11.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fsu-container,
+  .fsu-progress-fill,
+  .fsu-upsell-item,
+  .fsu-upsell-btn,
+  .fsu-upsell-btn-text {
+    transition: none;
+  }
+
+  .fsu-upsell-btn.fsu-loading::after {
+    animation-duration: 1.2s;
+  }
+}
